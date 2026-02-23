@@ -1,0 +1,32 @@
+version: "3.8"
+
+services:
+  parser-engine:
+    build:
+      context: .
+      target: parser-engine
+    volumes:
+      - log-data:/data/logs
+    command: ["parse", "--help"]
+
+  log-store:
+    image: python:3.11-slim
+    volumes:
+      - log-data:/data/logs
+    command: ["python3", "-c", "import http.server; http.server.HTTPServer(('0.0.0.0', 8081), http.server.SimpleHTTPRequestHandler).serve_forever()"]
+    ports:
+      - "8081:8081"
+
+  api:
+    build:
+      context: .
+      target: api
+    ports:
+      - "8080:8080"
+    volumes:
+      - log-data:/data/logs
+    depends_on:
+      - log-store
+
+volumes:
+  log-data:
